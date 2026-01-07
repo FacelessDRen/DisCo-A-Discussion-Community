@@ -1,0 +1,637 @@
+// import React, { useState, useEffect } from 'react'
+// import { Container,Row,Col,Button,Form,Card,Badge,Dropdown,InputGroup} from 'react-bootstrap'
+// import { usePosts } from '../hooks/usePosts'
+// import PostList from '../components/posts/PostList'
+// import PostForm from '../components/posts/PostForm'
+// import CommunityList from '../components/communities/CommunityList'
+// import { SkeletonLoader } from '../components/common/LoadingSpinner'
+// import { useAuth } from '../hooks/useAuth'
+
+// const Feed = () => {
+//   const { user } = useAuth()
+//   const [showPostForm, setShowPostForm] = useState(false)
+//   const [timeFilter, setTimeFilter] = useState('today')
+//   const [sortBy, setSortBy] = useState('hot')
+//   const [viewMode, setViewMode] = useState('card') // 'card' or 'compact'
+//   const [searchQuery, setSearchQuery] = useState('')
+  
+//   const { 
+//     posts, 
+//     loading, 
+//     error, 
+//     loadMore, 
+//     hasMore,
+//     filterPosts,
+//     refreshPosts
+//   } = usePosts()
+
+//   const feedTypes = [
+//     { id: 'for-you', label: 'For You', icon: 'bi-person', description: 'Personalized feed based on your interests' },
+//     { id: 'following', label: 'Following', icon: 'bi-people', description: 'Posts from users and communities you follow' },
+//     { id: 'popular', label: 'Popular', icon: 'bi-fire', description: 'Trending posts across the platform' },
+//     { id: 'new', label: 'New', icon: 'bi-clock', description: 'Latest posts from all communities' },
+//     { id: 'top', label: 'Top', icon: 'bi-trophy', description: 'Highest voted posts' },
+//   ]
+
+//   const timeFilters = [
+//     { id: 'today', label: 'Today' },
+//     { id: 'week', label: 'This Week' },
+//     { id: 'month', label: 'This Month' },
+//     { id: 'year', label: 'This Year' },
+//     { id: 'all', label: 'All Time' }
+//   ]
+
+//   const sortOptions = [
+//     { id: 'hot', label: 'Hot', icon: 'bi-fire' },
+//     { id: 'new', label: 'New', icon: 'bi-clock' },
+//     { id: 'top', label: 'Top', icon: 'bi-trophy' },
+//     { id: 'rising', label: 'Rising', icon: 'bi-graph-up-arrow' },
+//     { id: 'controversial', label: 'Controversial', icon: 'bi-lightning-charge' },
+//   ]
+
+//   const [activeFeed, setActiveFeed] = useState('for-you')
+
+//   // Handle feed type change
+//   const handleFeedChange = (feedId) => {
+//     setActiveFeed(feedId)
+//     const feed = feedTypes.find(f => f.id === feedId)
+    
+//     let params = {}
+//     switch(feedId) {
+//       case 'for-you':
+//         params = { personalized: true, sort: 'relevance' }
+//         break
+//       case 'following':
+//         params = { following: true, sort: 'new' }
+//         break
+//       case 'popular':
+//         params = { popular: true, sort: 'hot', time: timeFilter }
+//         break
+//       case 'new':
+//         params = { sort: 'new' }
+//         break
+//       case 'top':
+//         params = { sort: 'top', time: timeFilter }
+//         break
+//       default:
+//         params = { sort: 'hot' }
+//     }
+    
+//     filterPosts(params)
+//   }
+
+//   // Handle time filter change
+//   const handleTimeFilterChange = (timeId) => {
+//     setTimeFilter(timeId)
+    
+//     if (['popular', 'top'].includes(activeFeed)) {
+//       filterPosts({ 
+//         [activeFeed === 'popular' ? 'popular' : 'sort']: activeFeed === 'popular' ? true : 'top',
+//         time: timeId 
+//       })
+//     }
+//   }
+
+//   // Handle sort change
+//   const handleSortChange = (sortId) => {
+//     setSortBy(sortId)
+//     filterPosts({ sort: sortId })
+//   }
+
+//   // Handle search
+//   const handleSearch = (e) => {
+//     e.preventDefault()
+//     if (searchQuery.trim()) {
+//       filterPosts({ search: searchQuery.trim() })
+//     }
+//   }
+
+//   // Handle refresh
+//   const handleRefresh = () => {
+//     refreshPosts()
+//   }
+
+//   // Handle load more
+//   const handleLoadMore = () => {
+//     loadMore()
+//   }
+
+//   // Clear search
+//   const handleClearSearch = () => {
+//     setSearchQuery('')
+//     refreshPosts()
+//   }
+
+//   // Get active feed details
+//   const activeFeedDetails = feedTypes.find(feed => feed.id === activeFeed)
+
+//   // Stats for the user
+//   const userStats = user ? [
+//     { label: 'Karma', value: user.karma || 0, icon: 'bi-star', color: 'warning' },
+//     { label: 'Coins', value: user.coins || 0, icon: 'bi-coin', color: 'success' },
+//     { label: 'Posts', value: user.postCount || 0, icon: 'bi-file-text', color: 'primary' },
+//     { label: 'Comments', value: user.commentCount || 0, icon: 'bi-chat', color: 'info' },
+//   ] : []
+
+//   if (error) {
+//     return (
+//       <Container className="py-5">
+//         <div className="text-center">
+//           <i className="bi bi-exclamation-triangle display-1 text-danger mb-4"></i>
+//           <h2 className="mb-3">Unable to Load Feed</h2>
+//           <p className="text-muted mb-4">{error.message || 'There was an error loading your feed. Please try again.'}</p>
+//           <div className="d-flex justify-content-center gap-3">
+//             <Button variant="primary" onClick={handleRefresh}>
+//               <i className="bi bi-arrow-clockwise me-2"></i>
+//               Try Again
+//             </Button>
+//             <Button variant="outline-primary" as="a" href="/">
+//               Go Home
+//             </Button>
+//           </div>
+//         </div>
+//       </Container>
+//     )
+//   }
+
+//   return (
+//     <Container fluid className="py-4 feed-container">
+//       <Row>
+//         {/* Main Content Area */}
+//         <Col lg={8} className="mb-4">
+//           {/* Header Section */}
+//           <Card className="mb-4 border-0 shadow-sm feed-header">
+//             <Card.Body className="p-4">
+//               {/* Welcome Message */}
+//               <div className="d-flex justify-content-between align-items-start mb-4">
+//                 <div>
+//                   <h1 className="fw-bold mb-2">
+//                     {user ? `Welcome back, ${user.displayName || user.username}` : 'Community Feed'}
+//                   </h1>
+//                   <p className="text-muted mb-0">
+//                     {activeFeedDetails?.description || 'Discover and engage with content from communities you love'}
+//                   </p>
+//                 </div>
+//                 <div className="d-flex gap-2">
+//                   <Button 
+//                     variant="outline-secondary" 
+//                     onClick={handleRefresh}
+//                     disabled={loading}
+//                     className="rounded-circle"
+//                     size="sm"
+//                     title="Refresh feed"
+//                   >
+//                     <i className="bi bi-arrow-clockwise"></i>
+//                   </Button>
+//                   <Button 
+//                     variant="primary" 
+//                     onClick={() => setShowPostForm(true)}
+//                     className="px-3"
+//                   >
+//                     <i className="bi bi-plus-lg me-2"></i>
+//                     Create Post
+//                   </Button>
+//                 </div>
+//               </div>
+
+//               {/* Search Bar */}
+//               <div className="mb-4">
+//                 <Form onSubmit={handleSearch}>
+//                   <InputGroup className="shadow-sm">
+//                     <InputGroup.Text className="bg-white border-end-0">
+//                       <i className="bi bi-search text-muted"></i>
+//                     </InputGroup.Text>
+//                     <Form.Control
+//                       type="search"
+//                       placeholder="Search posts, communities, or users..."
+//                       value={searchQuery}
+//                       onChange={(e) => setSearchQuery(e.target.value)}
+//                       className="border-start-0"
+//                     />
+//                     {searchQuery && (
+//                       <Button 
+//                         variant="outline-secondary"
+//                         onClick={handleClearSearch}
+//                         className="border-start-0"
+//                       >
+//                         <i className="bi bi-x"></i>
+//                       </Button>
+//                     )}
+//                     <Button 
+//                       type="submit" 
+//                       variant="primary"
+//                       disabled={!searchQuery.trim()}
+//                     >
+//                       Search
+//                     </Button>
+//                   </InputGroup>
+//                 </Form>
+//               </div>
+
+//               {/* Feed Type Selector */}
+//               <div className="mb-4">
+//                 <div className="d-flex align-items-center justify-content-between mb-3">
+//                   <h5 className="mb-0 fw-bold">Browse Feed</h5>
+//                   <div className="d-flex gap-2">
+//                     {/* View Mode Toggle */}
+//                     <div className="btn-group" role="group">
+//                       <Button
+//                         variant={viewMode === 'card' ? 'primary' : 'outline-secondary'}
+//                         size="sm"
+//                         onClick={() => setViewMode('card')}
+//                         title="Card View"
+//                       >
+//                         <i className="bi bi-square"></i>
+//                       </Button>
+//                       <Button
+//                         variant={viewMode === 'compact' ? 'primary' : 'outline-secondary'}
+//                         size="sm"
+//                         onClick={() => setViewMode('compact')}
+//                         title="Compact View"
+//                       >
+//                         <i className="bi bi-list"></i>
+//                       </Button>
+//                     </div>
+//                   </div>
+//                 </div>
+                
+//                 <div className="d-flex flex-wrap gap-2">
+//                   {feedTypes.map((feed) => (
+//                     <Button
+//                       key={feed.id}
+//                       variant={activeFeed === feed.id ? 'primary' : 'outline-primary'}
+//                       onClick={() => handleFeedChange(feed.id)}
+//                       className="d-flex align-items-center px-3"
+//                     >
+//                       <i className={`bi ${feed.icon} me-2`}></i>
+//                       {feed.label}
+//                       {feed.id === 'for-you' && (
+//                         <Badge bg="light" text="dark" className="ms-2">
+//                           <i className="bi bi-star-fill text-warning"></i>
+//                         </Badge>
+//                       )}
+//                     </Button>
+//                   ))}
+//                 </div>
+//               </div>
+
+//               {/* Filters Bar */}
+//               <div className="d-flex flex-wrap gap-3 align-items-center mb-3">
+//                 {/* Sort Options */}
+//                 <div className="d-flex align-items-center">
+//                   <small className="text-muted me-2">Sort by:</small>
+//                   <Dropdown>
+//                     <Dropdown.Toggle variant="outline-secondary" size="sm">
+//                       <i className={`bi ${sortOptions.find(s => s.id === sortBy)?.icon} me-2`}></i>
+//                       {sortOptions.find(s => s.id === sortBy)?.label}
+//                     </Dropdown.Toggle>
+//                     <Dropdown.Menu>
+//                       {sortOptions.map((sort) => (
+//                         <Dropdown.Item 
+//                           key={sort.id}
+//                           active={sortBy === sort.id}
+//                           onClick={() => handleSortChange(sort.id)}
+//                         >
+//                           <i className={`bi ${sort.icon} me-2`}></i>
+//                           {sort.label}
+//                         </Dropdown.Item>
+//                       ))}
+//                     </Dropdown.Menu>
+//                   </Dropdown>
+//                 </div>
+
+//                 {/* Time Filter (for popular/top) */}
+//                 {['popular', 'top'].includes(activeFeed) && (
+//                   <div className="d-flex align-items-center">
+//                     <small className="text-muted me-2">Time:</small>
+//                     <Dropdown>
+//                       <Dropdown.Toggle variant="outline-secondary" size="sm">
+//                         {timeFilters.find(t => t.id === timeFilter)?.label}
+//                       </Dropdown.Toggle>
+//                       <Dropdown.Menu>
+//                         {timeFilters.map((time) => (
+//                           <Dropdown.Item 
+//                             key={time.id}
+//                             active={timeFilter === time.id}
+//                             onClick={() => handleTimeFilterChange(time.id)}
+//                           >
+//                             {time.label}
+//                           </Dropdown.Item>
+//                         ))}
+//                       </Dropdown.Menu>
+//                     </Dropdown>
+//                   </div>
+//                 )}
+
+//                 {/* Stats Summary */}
+//                 <div className="ms-auto d-none d-md-flex gap-3">
+//                   <small className="text-muted">
+//                     <i className="bi bi-eye me-1"></i>
+//                     {posts.length} posts
+//                   </small>
+//                   {user && (
+//                     <small className="text-muted">
+//                       <i className="bi bi-person-check me-1"></i>
+//                       Following {user.followingCount || 0}
+//                     </small>
+//                   )}
+//                 </div>
+//               </div>
+//             </Card.Body>
+//           </Card>
+
+//           {/* Create Post Form Modal */}
+//           {showPostForm && (
+//             <div className="mb-4">
+//               <PostForm 
+//                 onClose={() => setShowPostForm(false)}
+//                 onSuccess={() => {
+//                   setShowPostForm(false)
+//                   handleRefresh()
+//                 }}
+//               />
+//             </div>
+//           )}
+
+//           {/* Posts Content */}
+//           <div className="posts-content">
+//             {loading && posts.length === 0 ? (
+//               <SkeletonLoader count={3} />
+//             ) : posts.length > 0 ? (
+//               <>
+//                 <PostList 
+//                   posts={posts} 
+//                   viewMode={viewMode}
+//                 />
+                
+//                 {hasMore && (
+//                   <div className="text-center mt-5">
+//                     <Button 
+//                       variant="outline-primary" 
+//                       onClick={handleLoadMore}
+//                       disabled={loading}
+//                       className="px-5"
+//                     >
+//                       {loading ? (
+//                         <>
+//                           <span className="spinner-border spinner-border-sm me-2"></span>
+//                           Loading More Posts...
+//                         </>
+//                       ) : (
+//                         <>
+//                           <i className="bi bi-arrow-down-circle me-2"></i>
+//                           Load More Posts
+//                         </>
+//                       )}
+//                     </Button>
+//                   </div>
+//                 )}
+                
+//                 {!hasMore && posts.length > 0 && (
+//                   <div className="text-center mt-5 py-4">
+//                     <i className="bi bi-check-circle display-4 text-success mb-3"></i>
+//                     <h4>You're All Caught Up!</h4>
+//                     <p className="text-muted mb-4">
+//                       You've seen all posts in your feed.
+//                     </p>
+//                     <div className="d-flex justify-content-center gap-3">
+//                       <Button 
+//                         variant="outline-primary"
+//                         onClick={handleRefresh}
+//                       >
+//                         <i className="bi bi-arrow-clockwise me-2"></i>
+//                         Refresh Feed
+//                       </Button>
+//                       <Button 
+//                         variant="primary"
+//                         onClick={() => setShowPostForm(true)}
+//                       >
+//                         <i className="bi bi-plus-lg me-2"></i>
+//                         Create New Post
+//                       </Button>
+//                     </div>
+//                   </div>
+//                 )}
+//               </>
+//             ) : (
+//               <Card className="border-0 shadow-sm text-center py-5">
+//                 <Card.Body>
+//                   <i className="bi bi-inbox display-1 text-muted mb-4"></i>
+//                   <h3 className="mb-3">No Posts Found</h3>
+//                   <p className="text-muted mb-4">
+//                     {activeFeed === 'following' 
+//                       ? "You're not following anyone yet. Start following users and communities to see their posts here."
+//                       : searchQuery
+//                       ? `No posts match "${searchQuery}". Try a different search term.`
+//                       : "There are no posts matching your current filters. Try changing your feed type or filters."
+//                     }
+//                   </p>
+//                   <div className="d-flex justify-content-center gap-3">
+//                     {searchQuery ? (
+//                       <Button 
+//                         variant="outline-primary"
+//                         onClick={handleClearSearch}
+//                       >
+//                         Clear Search
+//                       </Button>
+//                     ) : (
+//                       <Button 
+//                         variant="outline-primary"
+//                         onClick={handleRefresh}
+//                       >
+//                         Refresh Feed
+//                       </Button>
+//                     )}
+//                     <Button 
+//                       variant="primary"
+//                       onClick={() => setShowPostForm(true)}
+//                     >
+//                       <i className="bi bi-plus-lg me-2"></i>
+//                       Create First Post
+//                     </Button>
+//                   </div>
+//                 </Card.Body>
+//               </Card>
+//             )}
+//           </div>
+//         </Col>
+
+//         {/* Right Sidebar */}
+//         <Col lg={4}>
+//           {/* User Quick Stats  */}
+//           {user && (
+//             <Card className="mb-4 border-0 shadow-sm">
+//                 <h5 className="mb-0">
+//                   <i className="bi bi-bar-chart me-2"></i>
+//                   Your Activity
+//                 </h5>
+//               </Card.Header>
+//               <Card.Body>
+//                 <div className="row g-3">
+//                   {userStats.map((stat, index) => (
+//                     <div key={index} className="col-6">
+//                       <div className={`stat-item p-3 rounded border-start border-3 border-${stat.color}`}>
+//                         <div className="d-flex align-items-center">
+//                           <div className={`icon-container bg-${stat.color} bg-opacity-10 rounded-circle p-2 me-3`}>
+//                             <i className={`bi ${stat.icon} text-${stat.color}`}></i>
+//                           </div>
+//                           <div>
+//                             <div className="h4 mb-1 fw-bold">{stat.value}</div>
+//                             <small className="text-muted">{stat.label}</small>
+//                           </div>
+//                         </div>
+//                       </div>
+//                     </div>
+//                   ))}
+//                 </div>
+                
+//                 {/* Weekly Progress  */}
+//                 <div className="mt-4">
+//                   <small className="text-muted d-block mb-2">
+//                     <i className="bi bi-calendar-week me-1"></i>
+//                     This Week's Progress
+//                   </small>
+//                   <div className="progress" style={{ height: '8px' }}>
+//                     <div 
+//                       className="progress-bar bg-success" 
+//                       style={{ width: `${Math.min((user.weeklyActivity || 0) * 10, 100)}%` }}
+//                     ></div>
+//                   </div>
+//                   <div className="d-flex justify-content-between mt-2">
+//                     <small className="text-muted">{user.weeklyActivity || 0} activities</small>
+//                     <small className="text-muted">Goal: 10</small>
+//                   </div>
+//                 </div>
+//               </Card.Body>
+//             </Card>
+//           )}
+
+//          {/* Trending Communities  */}
+//           <Card className="mb-4 border-0 shadow-sm">
+//             <Card.Header className="bg-transparent border-0 d-flex justify-content-between align-items-center">
+//               <h5 className="mb-0">
+//                 <i className="bi bi-fire text-danger me-2"></i>
+//                 Trending Communities
+//               </h5>
+//               <Button variant="link" size="sm" as="a" href="/communities" className="text-decoration-none">
+//                 View All
+//               </Button>
+//             </Card.Header>
+//             <Card.Body className="p-0">
+//               <CommunityList 
+//                 limit={4}
+//                 filter="trending"
+//                 compact={true}
+//               />
+//             </Card.Body>
+//           </Card>
+
+//           {/* Quick Links & Resources  */}
+//           <Card className="mb-4 border-0 shadow-sm">
+//             <Card.Header className="bg-transparent border-0">
+//               <h5 className="mb-0">
+//                 <i className="bi bi-lightning me-2"></i>
+//                 Quick Links
+//               </h5>
+//             </Card.Header>
+//             <Card.Body>
+//               <div className="d-grid gap-2">
+//                 <Button variant="outline-primary" as="a" href="/create-community" className="text-start">
+//                   <i className="bi bi-plus-circle me-2"></i>
+//                   Create Community
+//                 </Button>
+//                 <Button variant="outline-secondary" as="a" href="/explore" className="text-start">
+//                   <i className="bi bi-compass me-2"></i>
+//                   Explore Communities
+//                 </Button>
+//                 <Button variant="outline-secondary" as="a" href="/leaderboard" className="text-start">
+//                   <i className="bi bi-trophy me-2"></i>
+//                   View Leaderboard
+//                 </Button>
+//                 <Button variant="outline-secondary" as="a" href="/help" className="text-start">
+//                   <i className="bi bi-question-circle me-2"></i>
+//                   Help & Support
+//                 </Button>
+//               </div>
+//             </Card.Body>
+//           </Card>
+
+//            {/* Platform Announcements  */}
+//           <Card className="border-0 shadow-sm bg-gradient-primary text-white">
+//             <Card.Body className="p-4">
+//               <div className="d-flex align-items-center mb-3">
+//                 <div className="icon-container bg-white bg-opacity-20 rounded-circle p-3 me-3">
+//                   <i className="bi bi-megaphone fs-4"></i>
+//                 </div>
+//                 <div>
+//                   <h5 className="mb-0">Latest Updates</h5>
+//                   <small>What's new on CommunityHub</small>
+//                 </div>
+//               </div>
+//               <ul className="list-unstyled mb-0">
+//                 <li className="mb-2">
+//                   <i className="bi bi-check-circle me-2"></i>
+//                   New moderation tools available
+//                 </li>
+//                 <li className="mb-2">
+//                   <i className="bi bi-check-circle me-2"></i>
+//                   Enhanced search functionality
+//                 </li>
+//                 <li>
+//                   <i className="bi bi-check-circle me-2"></i>
+//                   Mobile app coming soon
+//                 </li>
+//               </ul>
+//             </Card.Body>
+//           </Card>
+//         </Col> 
+//       </Row>
+
+//       {/* Add custom styles */}
+//       <style jsx="true">{`
+//         .feed-container {
+//           min-height: calc(100vh - 56px);
+//         }
+        
+//         .feed-header {
+//           background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+//           border-radius: 12px;
+//         }
+        
+//         .stat-item {
+//           transition: transform 0.2s ease, box-shadow 0.2s ease;
+//           background: #f8f9fa;
+//         }
+        
+//         .stat-item:hover {
+//           transform: translateY(-2px);
+//           box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+//         }
+        
+//         .icon-container {
+//           width: 48px;
+//           height: 48px;
+//           display: flex;
+//           align-items: center;
+//           justify-content: center;
+//         }
+        
+//         .posts-content {
+//           min-height: 500px;
+//         }
+        
+//         .bg-gradient-primary {
+//           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+//         }
+        
+//         @media (max-width: 992px) {
+//           .feed-container {
+//             padding: 15px;
+//           }
+//         }
+//       `}</style>
+//     </Container>
+//   )
+// }
+
+// export default Feed
